@@ -1,0 +1,28 @@
+-- TH-009: Suspicious access to LSASS memory
+-- ATT&CK: T1003.001
+-- Docs: docs/hunts/TH-009-suspicious-access-to-lsass-memory.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "EventID" AS event_id,
+       "Process Name" AS source_process,
+       "Target Process Name" AS target_process,
+       "Granted Access" AS granted_access,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND (("EventID" = '10'
+        AND "Target Process Name" ILIKE '%lsass.exe'
+        AND NOT ("Process Name" ILIKE '%MsMpEng.exe'
+                 OR "Process Name" ILIKE '%csrss.exe'
+                 OR "Process Name" ILIKE '%wininit.exe'
+                 OR "Process Name" ILIKE '%svchost.exe'))
+       OR (("EventID" = '1' OR "EventID" = '4688')
+           AND "Process CommandLine" ILIKE '%comsvcs%'
+           AND "Process CommandLine" ILIKE '%minidump%')
+       OR (("EventID" = '1' OR "EventID" = '4688')
+           AND "Process CommandLine" ILIKE '%procdump%'
+           AND "Process CommandLine" ILIKE '%lsass%'))
+ORDER BY starttime DESC
+LAST 7 DAYS

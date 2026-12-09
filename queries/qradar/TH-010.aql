@@ -1,0 +1,17 @@
+-- TH-010: Password spraying from a single source
+-- ATT&CK: T1110.003
+-- Docs: docs/hunts/TH-010-password-spraying-from-a-single-source.md
+
+SELECT sourceip,
+       UNIQUECOUNT(username) AS distinct_users,
+       COUNT(*) AS failures,
+       DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen,
+       DATEFORMAT(MAX(starttime), 'yyyy-MM-dd HH:mm:ss') AS last_seen
+FROM events
+WHERE CATEGORYNAME(category) ILIKE '%Login Failed%'
+   OR "EventID" = '4625'
+   OR "EventID" = '4771'
+GROUP BY sourceip
+HAVING distinct_users >= 15
+ORDER BY distinct_users DESC
+LAST 1 HOURS

@@ -1,0 +1,20 @@
+-- TH-021: Shadow copy and backup deletion
+-- ATT&CK: T1490
+-- Docs: docs/hunts/TH-021-shadow-copy-and-backup-deletion.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Process Name" AS process,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1' OR "EventID" = '4688')
+  AND (("Process CommandLine" ILIKE '%vssadmin%' AND "Process CommandLine" ILIKE '%delete%shadows%')
+       OR ("Process CommandLine" ILIKE '%vssadmin%' AND "Process CommandLine" ILIKE '%resize%shadowstorage%')
+       OR ("Process CommandLine" ILIKE '%wmic%' AND "Process CommandLine" ILIKE '%shadowcopy%delete%')
+       OR ("Process CommandLine" ILIKE '%wbadmin%' AND "Process CommandLine" ILIKE '%delete%catalog%')
+       OR ("Process CommandLine" ILIKE '%bcdedit%' AND "Process CommandLine" ILIKE '%recoveryenabled%no%')
+       OR ("Process CommandLine" ILIKE '%Win32_ShadowCopy%' AND "Process CommandLine" ILIKE '%Delete%'))
+ORDER BY starttime DESC
+LAST 7 DAYS

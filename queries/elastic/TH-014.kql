@@ -1,0 +1,7 @@
+// TH-014: Remote execution with PsExec-style services
+// ATT&CK: T1021.002, T1569.002
+// Docs: docs/hunts/TH-014-remote-execution-with-psexec-style-services.md
+
+event.code:("7045" or "4697")
+  and (winlog.event_data.ServiceName:(*PSEXESVC* or *RemCom* or *PAExec*)
+       or winlog.event_data.ImagePath:(*ADMIN$* or *COMSPEC* or *comspec*))

@@ -1,0 +1,55 @@
+id: TH-013
+title: Burst of discovery commands
+tactic: Discovery
+techniques: [T1087.002, T1069.002, T1482, T1016, T1033]
+severity: medium
+hypothesis: >
+  Right after gaining access, an attacker runs many built-in reconnaissance commands
+  from one host within a few minutes.
+data_sources:
+  qradar: [Windows Security 4688, Sysmon event 1]
+  elastic: [Elastic Defend process events, Sysmon event 1]
+queries:
+  qradar_aql: |
+    SELECT LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           UNIQUECOUNT("Process CommandLine") AS distinct_commands,
+           COUNT(*) AS executions
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '1' OR "EventID" = '4688')
+      AND ("Process Name" ILIKE '%whoami.exe'
+           OR "Process Name" ILIKE '%nltest.exe'
+           OR "Process Name" ILIKE '%net.exe'
+           OR "Process Name" ILIKE '%net1.exe'
+           OR "Process Name" ILIKE '%ipconfig.exe'
+           OR "Process Name" ILIKE '%systeminfo.exe'
+           OR "Process Name" ILIKE '%quser.exe'
+           OR "Process Name" ILIKE '%arp.exe'
+           OR "Process Name" ILIKE '%route.exe'
+           OR "Process Name" ILIKE '%tasklist.exe'
+           OR "Process Name" ILIKE '%dsquery.exe'
+           OR "Process Name" ILIKE '%adfind.exe')
+    GROUP BY logsourceid, username
+    HAVING distinct_commands >= 6
+    ORDER BY distinct_commands DESC
+    LAST 1 HOURS
+  elastic_kql: |
+    event.category:process and event.type:start
+      and process.name:(whoami.exe or nltest.exe or net.exe or net1.exe or ipconfig.exe or systeminfo.exe
+                        or quser.exe or arp.exe or route.exe or tasklist.exe or dsquery.exe or AdFind.exe or adfind.exe)
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 24 hours
+      AND process.command_line IS NOT NULL
+      AND TO_LOWER(process.name) IN ("whoami.exe", "nltest.exe", "net.exe", "net1.exe", "ipconfig.exe", "systeminfo.exe",
+                                     "quser.exe", "arp.exe", "route.exe", "tasklist.exe", "dsquery.exe", "adfind.exe")
+    | EVAL window = DATE_TRUNC(10 minutes, @timestamp)
+    | STATS distinct_commands = COUNT_DISTINCT(process.command_line), tools = VALUES(process.name) BY host.name, user.name, window
+    | WHERE distinct_commands >= 6
+    | SORT distinct_commands DESC
+triage:
+  - Look at the parent of the recon commands. A single cmd.exe or powershell.exe started by an unusual process ties them to one operator.
+  - nltest /domain_trusts, net group "domain admins" /domain and AdFind are high signal on their own.
+false_positives:
+  - Helpdesk troubleshooting and login scripts. Those tend to run the same few commands on every host, whereas an attacker runs many different ones on one host.

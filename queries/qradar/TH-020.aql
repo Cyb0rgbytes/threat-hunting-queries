@@ -1,0 +1,16 @@
+-- TH-020: Unusually large outbound data transfer
+-- ATT&CK: T1048, T1567
+-- Docs: docs/hunts/TH-020-unusually-large-outbound-data-transfer.md
+
+SELECT sourceip,
+       destinationip,
+       SUM(sourcebytes) AS bytes_out,
+       COUNT(*) AS flows
+FROM flows
+WHERE NOT INCIDR('10.0.0.0/8', destinationip)
+  AND NOT INCIDR('172.16.0.0/12', destinationip)
+  AND NOT INCIDR('192.168.0.0/16', destinationip)
+GROUP BY sourceip, destinationip
+HAVING bytes_out > 524288000
+ORDER BY bytes_out DESC
+LAST 24 HOURS

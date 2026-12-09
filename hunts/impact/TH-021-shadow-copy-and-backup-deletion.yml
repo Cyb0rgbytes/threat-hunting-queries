@@ -1,0 +1,43 @@
+id: TH-021
+title: Shadow copy and backup deletion
+tactic: Impact
+techniques: [T1490]
+severity: high
+hypothesis: >
+  Ransomware operators delete volume shadow copies and backup catalogues just before
+  encrypting, so that the victim can't recover.
+data_sources:
+  qradar: [Windows Security 4688, Sysmon event 1]
+  elastic: [Elastic Defend process events, Sysmon event 1]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "Process Name" AS process,
+           "Process CommandLine" AS command_line
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '1' OR "EventID" = '4688')
+      AND (("Process CommandLine" ILIKE '%vssadmin%' AND "Process CommandLine" ILIKE '%delete%shadows%')
+           OR ("Process CommandLine" ILIKE '%vssadmin%' AND "Process CommandLine" ILIKE '%resize%shadowstorage%')
+           OR ("Process CommandLine" ILIKE '%wmic%' AND "Process CommandLine" ILIKE '%shadowcopy%delete%')
+           OR ("Process CommandLine" ILIKE '%wbadmin%' AND "Process CommandLine" ILIKE '%delete%catalog%')
+           OR ("Process CommandLine" ILIKE '%bcdedit%' AND "Process CommandLine" ILIKE '%recoveryenabled%no%')
+           OR ("Process CommandLine" ILIKE '%Win32_ShadowCopy%' AND "Process CommandLine" ILIKE '%Delete%'))
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.category:process and event.type:start
+      and process.command_line:(*vssadmin*delete*shadows* or *vssadmin*resize*shadowstorage* or *shadowcopy*delete*
+                                or *wbadmin*delete*catalog* or *bcdedit*recoveryenabled*No* or *bcdedit*recoveryenabled*no*
+                                or *Win32_ShadowCopy*Delete*)
+  elastic_eql: |
+    process where event.type == "start" and
+      process.command_line : ("*vssadmin*delete*shadows*", "*vssadmin*resize*shadowstorage*", "*shadowcopy*delete*",
+                              "*wbadmin*delete*catalog*", "*bcdedit*recoveryenabled*no*", "*Win32_ShadowCopy*Delete*")
+triage:
+  - Treat this as a live ransomware incident. Isolate the host and check for the same command on other hosts in the last hour.
+  - Identify the account and the parent process, and find how they got there (TH-014 and TH-015).
+false_positives:
+  - Very rare. Some backup products resize shadow storage. Confirm with the backup team.

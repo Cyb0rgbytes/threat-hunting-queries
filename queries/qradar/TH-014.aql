@@ -1,0 +1,20 @@
+-- TH-014: Remote execution with PsExec-style services
+-- ATT&CK: T1021.002, T1569.002
+-- Docs: docs/hunts/TH-014-remote-execution-with-psexec-style-services.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS target_host,
+       username,
+       "Service Name" AS service_name,
+       "Service File Name" AS service_path
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '7045' OR "EventID" = '4697')
+  AND ("Service Name" ILIKE '%PSEXESVC%'
+       OR "Service Name" ILIKE '%RemCom%'
+       OR "Service Name" ILIKE '%PAExec%'
+       OR "Service File Name" ILIKE '%127.0.0.1%ADMIN$%'
+       OR "Service File Name" ILIKE '%cmd.exe /Q /c%'
+       OR "Service File Name" ILIKE '%COMSPEC%')
+ORDER BY starttime DESC
+LAST 7 DAYS

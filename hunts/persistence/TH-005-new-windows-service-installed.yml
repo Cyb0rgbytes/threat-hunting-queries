@@ -1,0 +1,39 @@
+id: TH-005
+title: New Windows service installed
+tactic: Persistence
+techniques: [T1543.003, T1569.002]
+severity: medium
+hypothesis: >
+  An attacker installs a service to keep persistence or to run a payload as SYSTEM.
+  Remote execution tools such as PsExec and Impacket also create short-lived services.
+data_sources:
+  qradar: [Windows System 7045, Windows Security 4697]
+  elastic: [Windows integration System channel 7045, Security 4697]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "Service Name" AS service_name,
+           "Service File Name" AS service_path
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '7045' OR "EventID" = '4697')
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.code:("7045" or "4697")
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 30 days
+      AND event.code IN ("7045", "4697")
+    | EVAL service = COALESCE(winlog.event_data.ServiceName, ""),
+           image = COALESCE(winlog.event_data.ImagePath, winlog.event_data.ServiceFileName, "")
+    | STATS installs = COUNT(*), hosts = COUNT_DISTINCT(host.name), first_seen = MIN(@timestamp) BY service, image
+    | WHERE hosts <= 2
+    | SORT first_seen DESC
+triage:
+  - Rare services (installed on one or two hosts) with paths in user-writable folders, random names or cmd/powershell in the image path are the priority.
+  - PSEXESVC, random 8-character names or "%COMSPEC%" in the image path point to remote execution (see TH-014).
+false_positives:
+  - Software deployments and driver updates. The stacking query surfaces rare installs so that fleet-wide deployments drop out.

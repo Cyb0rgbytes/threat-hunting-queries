@@ -1,0 +1,19 @@
+-- TH-016: Security or system event log cleared
+-- ATT&CK: T1070.001
+-- Docs: docs/hunts/TH-016-security-or-system-event-log-cleared.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "EventID" AS event_id,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1102'
+       OR "EventID" = '104'
+       OR (("EventID" = '1' OR "EventID" = '4688')
+           AND ("Process CommandLine" ILIKE '%wevtutil%cl %'
+                OR "Process CommandLine" ILIKE '%wevtutil%clear-log%'
+                OR "Process CommandLine" ILIKE '%Clear-EventLog%')))
+ORDER BY starttime DESC
+LAST 30 DAYS

@@ -1,0 +1,8 @@
+// TH-009: Suspicious access to LSASS memory
+// ATT&CK: T1003.001
+// Docs: docs/hunts/TH-009-suspicious-access-to-lsass-memory.md
+
+process where event.type == "start" and
+  (process.command_line : "*comsvcs*minidump*" or
+   (process.command_line : "*procdump*" and process.command_line : "*lsass*") or
+   process.command_line : ("*sekurlsa*", "*lsadump*"))

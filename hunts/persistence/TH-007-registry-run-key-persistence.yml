@@ -1,0 +1,37 @@
+id: TH-007
+title: Registry Run key persistence
+tactic: Persistence
+techniques: [T1547.001]
+severity: medium
+hypothesis: >
+  An attacker writes a Run or RunOnce value so that a payload starts at every logon.
+data_sources:
+  qradar: [Sysmon event 13 (registry value set)]
+  elastic: [Elastic Defend registry events, Sysmon event 13]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "Process Name" AS process,
+           "Registry Key" AS registry_key,
+           "Registry Value Data" AS value_data
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND "EventID" = '13'
+      AND ("Registry Key" ILIKE '%Microsoft%Windows%CurrentVersion%Run%'
+           OR "Registry Key" ILIKE '%Policies%Explorer%Run%')
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.category:registry
+      and registry.path:(*\\CurrentVersion\\Run\\* or *\\CurrentVersion\\RunOnce\\* or *\\Policies\\Explorer\\Run\\*)
+  elastic_eql: |
+    registry where registry.path : ("*\\CurrentVersion\\Run\\*", "*\\CurrentVersion\\RunOnce\\*", "*\\Policies\\Explorer\\Run\\*") and
+      registry.data.strings : ("*\\AppData\\*", "*\\Temp\\*", "*\\Users\\Public\\*", "*\\ProgramData\\*",
+                               "*powershell*", "*mshta*", "*rundll32*", "*wscript*", "*.vbs*", "*.js*", "*.hta*")
+triage:
+  - The EQL variant focuses on values that point to user-writable paths or script hosts.
+  - Check the process that wrote the value. Installers under Program Files are expected, but an unsigned binary in AppData isn't.
+false_positives:
+  - Many legitimate apps (Teams, OneDrive, Spotify) add Run keys under HKCU. Baseline by value data.

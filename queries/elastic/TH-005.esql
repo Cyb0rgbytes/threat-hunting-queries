@@ -1,0 +1,12 @@
+// TH-005: New Windows service installed
+// ATT&CK: T1543.003, T1569.002
+// Docs: docs/hunts/TH-005-new-windows-service-installed.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 30 days
+  AND event.code IN ("7045", "4697")
+| EVAL service = COALESCE(winlog.event_data.ServiceName, ""),
+       image = COALESCE(winlog.event_data.ImagePath, winlog.event_data.ServiceFileName, "")
+| STATS installs = COUNT(*), hosts = COUNT_DISTINCT(host.name), first_seen = MIN(@timestamp) BY service, image
+| WHERE hosts <= 2
+| SORT first_seen DESC

@@ -1,0 +1,9 @@
+// TH-017: Microsoft Defender tampering
+// ATT&CK: T1562.001
+// Docs: docs/hunts/TH-017-microsoft-defender-tampering.md
+
+(event.category:process and event.type:start
+  and process.command_line:(*Set-MpPreference* or *Add-MpPreference* or *set-mppreference* or *add-mppreference*)
+  and process.command_line:(*DisableRealtimeMonitoring* or *DisableBehaviorMonitoring* or *DisableIOAVProtection*
+                            or *ExclusionPath* or *ExclusionProcess* or *ExclusionExtension*))
+or (event.provider:"Microsoft-Windows-Windows Defender" and event.code:("5001" or "5007"))

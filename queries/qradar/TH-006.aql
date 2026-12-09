@@ -1,0 +1,18 @@
+-- TH-006: Scheduled task created
+-- ATT&CK: T1053.005
+-- Docs: docs/hunts/TH-006-scheduled-task-created.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "EventID" AS event_id,
+       "Task Name" AS task_name,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '4698'
+       OR (("EventID" = '1' OR "EventID" = '4688')
+           AND "Process Name" ILIKE '%schtasks.exe'
+           AND "Process CommandLine" ILIKE '%/create%'))
+ORDER BY starttime DESC
+LAST 7 DAYS

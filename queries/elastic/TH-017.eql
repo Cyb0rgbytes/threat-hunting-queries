@@ -1,0 +1,8 @@
+// TH-017: Microsoft Defender tampering
+// ATT&CK: T1562.001
+// Docs: docs/hunts/TH-017-microsoft-defender-tampering.md
+
+process where event.type == "start" and
+  process.command_line : ("*Set-MpPreference*", "*Add-MpPreference*") and
+  process.command_line : ("*DisableRealtimeMonitoring*", "*DisableBehaviorMonitoring*", "*DisableIOAVProtection*",
+                          "*ExclusionPath*", "*ExclusionProcess*", "*ExclusionExtension*")

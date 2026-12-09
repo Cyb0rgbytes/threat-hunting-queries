@@ -1,0 +1,6 @@
+// TH-008: User added to a privileged group
+// ATT&CK: T1098
+// Docs: docs/hunts/TH-008-user-added-to-a-privileged-group.md
+
+event.code:("4728" or "4732" or "4756")
+  and group.name:(*Admins* or *admins* or Administrators or "Remote Desktop Users" or "Backup Operators" or "Account Operators" or DnsAdmins)

@@ -1,0 +1,41 @@
+id: TH-016
+title: Security or system event log cleared
+tactic: Defense Evasion
+techniques: [T1070.001]
+severity: high
+hypothesis: >
+  An attacker clears Windows event logs to hide their activity, usually towards the end
+  of an intrusion or before ransomware runs.
+data_sources:
+  qradar: [Windows Security 1102, System 104, process creation for wevtutil]
+  elastic: [Windows Security 1102, System 104, process events]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "EventID" AS event_id,
+           "Process CommandLine" AS command_line
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '1102'
+           OR "EventID" = '104'
+           OR (("EventID" = '1' OR "EventID" = '4688')
+               AND ("Process CommandLine" ILIKE '%wevtutil%cl %'
+                    OR "Process CommandLine" ILIKE '%wevtutil%clear-log%'
+                    OR "Process CommandLine" ILIKE '%Clear-EventLog%')))
+    ORDER BY starttime DESC
+    LAST 30 DAYS
+  elastic_kql: |
+    event.code:("1102" or "104")
+      or (event.category:process and event.type:start
+          and process.command_line:(*wevtutil*cl* or *wevtutil*clear-log* or *Clear-EventLog* or *clear-eventlog*))
+  elastic_eql: |
+    any where event.code in ("1102", "104") or
+      (event.category == "process" and event.type == "start" and
+       process.command_line : ("*wevtutil* cl *", "*wevtutil*clear-log*", "*Clear-EventLog*"))
+triage:
+  - Treat every hit as high priority. Check what happened on the host in the hour before the clear, using EDR or forwarded logs.
+  - Expect gaps. If the logs were forwarded before the clear, QRadar or Elastic still has them.
+false_positives:
+  - Rare outside image builds and lab machines.

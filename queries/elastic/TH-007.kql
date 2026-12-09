@@ -1,0 +1,6 @@
+// TH-007: Registry Run key persistence
+// ATT&CK: T1547.001
+// Docs: docs/hunts/TH-007-registry-run-key-persistence.md
+
+event.category:registry
+  and registry.path:(*\\CurrentVersion\\Run\\* or *\\CurrentVersion\\RunOnce\\* or *\\Policies\\Explorer\\Run\\*)

@@ -1,0 +1,17 @@
+-- TH-011: Kerberoasting (RC4 service ticket requests)
+-- ATT&CK: T1558.003
+-- Docs: docs/hunts/TH-011-kerberoasting-rc4-service-ticket-requests.md
+
+SELECT username,
+       sourceip,
+       UNIQUECOUNT("Service Name") AS distinct_services,
+       COUNT(*) AS requests
+FROM events
+WHERE "EventID" = '4769'
+  AND "Ticket Encryption Type" = '0x17'
+  AND NOT ("Service Name" ILIKE '%$')
+  AND NOT ("Service Name" ILIKE 'krbtgt')
+GROUP BY username, sourceip
+HAVING distinct_services >= 3
+ORDER BY distinct_services DESC
+LAST 24 HOURS

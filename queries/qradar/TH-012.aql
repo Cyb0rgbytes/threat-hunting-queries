@@ -1,0 +1,17 @@
+-- TH-012: Brute force followed by a successful logon
+-- ATT&CK: T1110.001, T1078
+-- Docs: docs/hunts/TH-012-brute-force-followed-by-a-successful-logon.md
+
+SELECT username,
+       sourceip,
+       COUNT(*) AS total_events,
+       UNIQUECOUNT("EventID") AS outcome_types,
+       DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen,
+       DATEFORMAT(MAX(starttime), 'yyyy-MM-dd HH:mm:ss') AS last_seen
+FROM events
+WHERE ("EventID" = '4625' OR "EventID" = '4624')
+  AND sourceip != '127.0.0.1'
+GROUP BY username, sourceip
+HAVING outcome_types = 2 AND total_events >= 11
+ORDER BY total_events DESC
+LAST 1 HOURS

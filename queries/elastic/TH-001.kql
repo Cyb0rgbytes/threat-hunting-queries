@@ -1,0 +1,8 @@
+// TH-001: Encoded or obfuscated PowerShell
+// ATT&CK: T1059.001, T1027
+// Docs: docs/hunts/TH-001-encoded-or-obfuscated-powershell.md
+
+event.category:process and event.type:start
+  and process.name:(powershell.exe or pwsh.exe or PowerShell.EXE)
+  and (process.args:("-e" or "-en" or "-enc" or "-ec" or "-EncodedCommand" or "-encodedcommand" or "-ENC")
+       or process.command_line:*FromBase64String*)

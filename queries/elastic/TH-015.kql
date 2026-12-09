@@ -1,0 +1,5 @@
+// TH-015: RDP logons from unusual sources
+// ATT&CK: T1021.001, T1078
+// Docs: docs/hunts/TH-015-rdp-logons-from-unusual-sources.md
+
+event.code:"4624" and winlog.logon.type:"RemoteInteractive"

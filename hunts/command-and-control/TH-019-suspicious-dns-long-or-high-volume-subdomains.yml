@@ -1,0 +1,40 @@
+id: TH-019
+title: Suspicious DNS (long or high-volume subdomains)
+tactic: Command and Control
+techniques: [T1071.004, T1048.003, T1568.002]
+severity: medium
+hypothesis: >
+  DNS tunnelling or exfiltration tools encode data in long subdomains and query a lot
+  of unique names under one parent domain.
+data_sources:
+  qradar: [DNS server logs or DNS flows with a "DNS Query" property]
+  elastic: [DNS logs (Zeek, Packetbeat, Windows DNS, Elastic Defend DNS events)]
+queries:
+  qradar_aql: |
+    SELECT sourceip,
+           "DNS Query" AS query,
+           STRLEN("DNS Query") AS query_length,
+           DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time
+    FROM events
+    WHERE "DNS Query" IS NOT NULL
+      AND STRLEN("DNS Query") > 70
+    ORDER BY query_length DESC
+    LIMIT 500
+    LAST 24 HOURS
+  elastic_kql: |
+    dns.question.name:* and not dns.question.registered_domain:(microsoft.com or windows.com or akamaiedge.net)
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 24 hours
+      AND dns.question.name IS NOT NULL
+    | EVAL qlen = LENGTH(dns.question.name)
+    | STATS queries = COUNT(*), unique_names = COUNT_DISTINCT(dns.question.name), max_len = MAX(qlen)
+            BY dns.question.registered_domain, source.ip
+    | WHERE unique_names >= 300 OR max_len >= 70
+    | SORT unique_names DESC
+triage:
+  - Many unique names with random-looking labels under one rare registered domain is the tunnelling pattern.
+  - Check the record types. TXT and NULL-heavy traffic to one domain is suspicious.
+  - Find the process issuing the queries (Sysmon event 22, or Elastic Defend DNS events include process.name).
+false_positives:
+  - CDNs, anti-virus reputation lookups and some cloud services (for example *.sophosxl.net, *.mcafee.com) use long encoded subdomains. Allow-list them by registered domain.

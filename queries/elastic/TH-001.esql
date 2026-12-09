@@ -1,0 +1,14 @@
+// TH-001: Encoded or obfuscated PowerShell
+// ATT&CK: T1059.001, T1027
+// Docs: docs/hunts/TH-001-encoded-or-obfuscated-powershell.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 7 days
+  AND process.command_line IS NOT NULL
+  AND TO_LOWER(process.name) IN ("powershell.exe", "pwsh.exe")
+  AND (TO_LOWER(process.command_line) LIKE "* -e *"
+       OR TO_LOWER(process.command_line) LIKE "* -en*"
+       OR TO_LOWER(process.command_line) LIKE "* -ec *"
+       OR TO_LOWER(process.command_line) LIKE "*frombase64string*")
+| STATS executions = COUNT(*), hosts = COUNT_DISTINCT(host.name) BY process.parent.name, user.name
+| SORT executions DESC

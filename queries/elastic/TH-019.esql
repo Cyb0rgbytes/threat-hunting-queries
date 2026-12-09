@@ -1,0 +1,12 @@
+// TH-019: Suspicious DNS (long or high-volume subdomains)
+// ATT&CK: T1071.004, T1048.003, T1568.002
+// Docs: docs/hunts/TH-019-suspicious-dns-long-or-high-volume-subdomains.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 24 hours
+  AND dns.question.name IS NOT NULL
+| EVAL qlen = LENGTH(dns.question.name)
+| STATS queries = COUNT(*), unique_names = COUNT_DISTINCT(dns.question.name), max_len = MAX(qlen)
+        BY dns.question.registered_domain, source.ip
+| WHERE unique_names >= 300 OR max_len >= 70
+| SORT unique_names DESC

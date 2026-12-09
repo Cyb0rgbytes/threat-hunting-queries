@@ -1,0 +1,13 @@
+// TH-018: Beaconing to rare external destinations
+// ATT&CK: T1071.001, T1573
+// Docs: docs/hunts/TH-018-beaconing-to-rare-external-destinations.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 24 hours
+  AND destination.ip IS NOT NULL
+  AND NOT CIDR_MATCH(destination.ip, "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")
+| EVAL slot = DATE_TRUNC(5 minutes, @timestamp)
+| STATS conns = COUNT(*), bytes = SUM(source.bytes) BY source.ip, destination.ip, destination.port, slot
+| STATS active_slots = COUNT(*), total_conns = SUM(conns), avg_bytes = AVG(bytes) BY source.ip, destination.ip, destination.port
+| WHERE active_slots >= 144
+| SORT active_slots DESC

@@ -1,0 +1,23 @@
+-- TH-017: Microsoft Defender tampering
+-- ATT&CK: T1562.001
+-- Docs: docs/hunts/TH-017-microsoft-defender-tampering.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "EventID" AS event_id,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ((("EventID" = '1' OR "EventID" = '4688')
+        AND ("Process CommandLine" ILIKE '%Set-MpPreference%'
+             OR "Process CommandLine" ILIKE '%Add-MpPreference%')
+        AND ("Process CommandLine" ILIKE '%DisableRealtimeMonitoring%'
+             OR "Process CommandLine" ILIKE '%DisableBehaviorMonitoring%'
+             OR "Process CommandLine" ILIKE '%DisableIOAVProtection%'
+             OR "Process CommandLine" ILIKE '%ExclusionPath%'
+             OR "Process CommandLine" ILIKE '%ExclusionProcess%'
+             OR "Process CommandLine" ILIKE '%ExclusionExtension%'))
+       OR "EventID" = '5001')
+ORDER BY starttime DESC
+LAST 7 DAYS

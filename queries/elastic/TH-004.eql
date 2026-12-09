@@ -1,0 +1,7 @@
+// TH-004: Certutil or BITSAdmin used to download or decode files
+// ATT&CK: T1105, T1140, T1197
+// Docs: docs/hunts/TH-004-certutil-or-bitsadmin-used-to-download-or-decode-files.md
+
+process where event.type == "start" and
+  ((process.name : "certutil.exe" and process.command_line : ("*urlcache*", "*verifyctl*", "*-decode*", "*/decode*")) or
+   (process.name : "bitsadmin.exe" and process.command_line : ("*/transfer*", "*/addfile*")))

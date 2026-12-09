@@ -1,0 +1,12 @@
+// TH-020: Unusually large outbound data transfer
+// ATT&CK: T1048, T1567
+// Docs: docs/hunts/TH-020-unusually-large-outbound-data-transfer.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 24 hours
+  AND source.bytes IS NOT NULL
+  AND NOT CIDR_MATCH(destination.ip, "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")
+| STATS bytes_out = SUM(source.bytes), flows = COUNT(*) BY source.ip, destination.ip
+| EVAL mb_out = bytes_out / 1048576
+| WHERE mb_out > 500
+| SORT mb_out DESC
