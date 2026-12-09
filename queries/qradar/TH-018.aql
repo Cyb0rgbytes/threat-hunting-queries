@@ -1,0 +1,19 @@
+-- TH-018: Beaconing to rare external destinations
+-- ATT&CK: T1071.001, T1573
+-- Docs: docs/hunts/TH-018-beaconing-to-rare-external-destinations.md
+
+SELECT sourceip,
+       destinationip,
+       destinationport,
+       COUNT(*) AS flows,
+       AVG(sourcebytes) AS avg_bytes_out,
+       DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen,
+       DATEFORMAT(MAX(starttime), 'yyyy-MM-dd HH:mm:ss') AS last_seen
+FROM flows
+WHERE NOT INCIDR('10.0.0.0/8', destinationip)
+  AND NOT INCIDR('172.16.0.0/12', destinationip)
+  AND NOT INCIDR('192.168.0.0/16', destinationip)
+GROUP BY sourceip, destinationip, destinationport
+HAVING flows >= 200 AND avg_bytes_out < 2000
+ORDER BY flows DESC
+LAST 24 HOURS

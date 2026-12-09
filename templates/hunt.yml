@@ -1,0 +1,25 @@
+id: TH-000            # next free number
+title: Short, specific title
+tactic: Execution     # one MITRE ATT&CK tactic name
+techniques: [T1059.001]
+severity: medium      # low | medium | high | critical
+hypothesis: >
+  One or two sentences on what the attacker does and what trace it leaves.
+data_sources:
+  qradar: [Log source / event IDs needed]
+  elastic: [Integration / event types needed]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time, username
+    FROM events
+    WHERE "EventID" = '0000'
+    ORDER BY starttime DESC
+    LAST 24 HOURS
+  elastic_kql: |
+    event.code:"0000"
+  # elastic_eql: |     optional, for sequences and ordered behaviour
+  # elastic_esql: |    optional, for stacking and aggregation
+triage:
+  - What to check first when the hunt returns results.
+false_positives:
+  - Known benign causes and how to exclude them.

@@ -1,0 +1,15 @@
+-- TH-015: RDP logons from unusual sources
+-- ATT&CK: T1021.001, T1078
+-- Docs: docs/hunts/TH-015-rdp-logons-from-unusual-sources.md
+
+SELECT sourceip,
+       username,
+       UNIQUECOUNT(logsourceid) AS distinct_targets,
+       COUNT(*) AS logons,
+       DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen
+FROM events
+WHERE "EventID" = '4624'
+  AND "Logon Type" = '10'
+GROUP BY sourceip, username
+ORDER BY distinct_targets DESC
+LAST 7 DAYS

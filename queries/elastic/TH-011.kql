@@ -1,0 +1,6 @@
+// TH-011: Kerberoasting (RC4 service ticket requests)
+// ATT&CK: T1558.003
+// Docs: docs/hunts/TH-011-kerberoasting-rc4-service-ticket-requests.md
+
+event.code:"4769" and winlog.event_data.TicketEncryptionType:"0x17"
+  and not winlog.event_data.ServiceName:(*$ or krbtgt)

@@ -1,0 +1,21 @@
+-- TH-004: Certutil or BITSAdmin used to download or decode files
+-- ATT&CK: T1105, T1140, T1197
+-- Docs: docs/hunts/TH-004-certutil-or-bitsadmin-used-to-download-or-decode-files.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Process Name" AS process,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1' OR "EventID" = '4688')
+  AND (("Process Name" ILIKE '%certutil.exe'
+        AND ("Process CommandLine" ILIKE '%urlcache%'
+             OR "Process CommandLine" ILIKE '%verifyctl%'
+             OR "Process CommandLine" ILIKE '%-decode%'
+             OR "Process CommandLine" ILIKE '%/decode%'))
+       OR ("Process Name" ILIKE '%bitsadmin.exe'
+        AND ("Process CommandLine" ILIKE '%/transfer%' OR "Process CommandLine" ILIKE '%/addfile%')))
+ORDER BY starttime DESC
+LAST 7 DAYS

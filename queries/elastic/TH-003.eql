@@ -1,0 +1,7 @@
+// TH-003: Signed binary proxy execution with remote content
+// ATT&CK: T1218.005, T1218.010, T1218.011
+// Docs: docs/hunts/TH-003-signed-binary-proxy-execution-with-remote-content.md
+
+process where event.type == "start" and
+  process.name : ("mshta.exe", "regsvr32.exe", "rundll32.exe") and
+  process.command_line : ("*http://*", "*https://*", "*scrobj.dll*", "*javascript:*", "*vbscript:*")

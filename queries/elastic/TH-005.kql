@@ -1,0 +1,5 @@
+// TH-005: New Windows service installed
+// ATT&CK: T1543.003, T1569.002
+// Docs: docs/hunts/TH-005-new-windows-service-installed.md
+
+event.code:("7045" or "4697")

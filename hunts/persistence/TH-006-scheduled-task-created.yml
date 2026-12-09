@@ -1,0 +1,41 @@
+id: TH-006
+title: Scheduled task created
+tactic: Persistence
+techniques: [T1053.005]
+severity: medium
+hypothesis: >
+  An attacker creates a scheduled task to persist or to move laterally (schtasks /create /s).
+data_sources:
+  qradar: [Windows Security 4698, process creation 4688 / Sysmon 1]
+  elastic: [Windows Security 4698, Elastic Defend process events]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "EventID" AS event_id,
+           "Task Name" AS task_name,
+           "Process CommandLine" AS command_line
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '4698'
+           OR (("EventID" = '1' OR "EventID" = '4688')
+               AND "Process Name" ILIKE '%schtasks.exe'
+               AND "Process CommandLine" ILIKE '%/create%'))
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.code:"4698"
+      or (event.category:process and event.type:start
+          and process.name:(schtasks.exe or SCHTASKS.EXE)
+          and process.args:("/create" or "/Create" or "/CREATE" or "-create"))
+  elastic_eql: |
+    process where event.type == "start" and
+      process.name : "schtasks.exe" and process.args : ("/create", "-create") and
+      process.command_line : ("*\\AppData\\*", "*\\Temp\\*", "*\\Users\\Public\\*", "*powershell*", "*cmd*/c*", "*http*")
+triage:
+  - The EQL variant narrows to tasks that point to user-writable paths, script interpreters or URLs.
+  - Read the task XML in the 4698 event (TaskContent) to get the action and trigger.
+  - A `/s <host>` argument means the task was created on a remote machine. Check that host as well.
+false_positives:
+  - Software updaters (Google, Adobe, OneDrive) create tasks constantly. Exclude them by task name prefix after baselining.

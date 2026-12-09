@@ -1,0 +1,5 @@
+// TH-012: Brute force followed by a successful logon
+// ATT&CK: T1110.001, T1078
+// Docs: docs/hunts/TH-012-brute-force-followed-by-a-successful-logon.md
+
+event.code:("4625" or "4624") and not source.ip:"127.0.0.1"

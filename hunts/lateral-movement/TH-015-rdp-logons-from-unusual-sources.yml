@@ -1,0 +1,38 @@
+id: TH-015
+title: RDP logons from unusual sources
+tactic: Lateral Movement
+techniques: [T1021.001, T1078]
+severity: medium
+hypothesis: >
+  An attacker uses stolen credentials to RDP between internal hosts, often from a
+  workstation that doesn't normally administer servers.
+data_sources:
+  qradar: [Windows Security 4624 logon type 10]
+  elastic: [Windows Security 4624 logon type 10]
+queries:
+  qradar_aql: |
+    SELECT sourceip,
+           username,
+           UNIQUECOUNT(logsourceid) AS distinct_targets,
+           COUNT(*) AS logons,
+           DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen
+    FROM events
+    WHERE "EventID" = '4624'
+      AND "Logon Type" = '10'
+    GROUP BY sourceip, username
+    ORDER BY distinct_targets DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.code:"4624" and winlog.logon.type:"RemoteInteractive"
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 30 days
+      AND event.code == "4624"
+      AND winlog.logon.type == "RemoteInteractive"
+    | STATS logons = COUNT(*), targets = COUNT_DISTINCT(host.name), first_seen = MIN(@timestamp) BY source.ip, user.name
+    | SORT first_seen DESC
+triage:
+  - Look for new source and user pairs (first_seen in the last few days), and for one account RDPing to many hosts.
+  - Logons outside working hours, or from workstations to domain controllers, deserve a closer look.
+false_positives:
+  - Jump hosts and admin workstations. Tag them in a reference set or lookup and exclude them.

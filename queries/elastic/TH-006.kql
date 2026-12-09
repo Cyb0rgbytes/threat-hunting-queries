@@ -1,0 +1,8 @@
+// TH-006: Scheduled task created
+// ATT&CK: T1053.005
+// Docs: docs/hunts/TH-006-scheduled-task-created.md
+
+event.code:"4698"
+  or (event.category:process and event.type:start
+      and process.name:(schtasks.exe or SCHTASKS.EXE)
+      and process.args:("/create" or "/Create" or "/CREATE" or "-create"))

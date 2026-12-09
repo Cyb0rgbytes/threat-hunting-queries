@@ -1,0 +1,20 @@
+-- TH-003: Signed binary proxy execution with remote content
+-- ATT&CK: T1218.005, T1218.010, T1218.011
+-- Docs: docs/hunts/TH-003-signed-binary-proxy-execution-with-remote-content.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Process Name" AS process,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1' OR "EventID" = '4688')
+  AND ("Process Name" ILIKE '%mshta.exe' OR "Process Name" ILIKE '%regsvr32.exe' OR "Process Name" ILIKE '%rundll32.exe')
+  AND ("Process CommandLine" ILIKE '%http://%'
+       OR "Process CommandLine" ILIKE '%https://%'
+       OR "Process CommandLine" ILIKE '%scrobj.dll%'
+       OR "Process CommandLine" ILIKE '%javascript:%'
+       OR "Process CommandLine" ILIKE '%vbscript:%')
+ORDER BY starttime DESC
+LAST 7 DAYS

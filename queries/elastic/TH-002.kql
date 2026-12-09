@@ -1,0 +1,7 @@
+// TH-002: Office application spawning a shell or script host
+// ATT&CK: T1204.002, T1566.001
+// Docs: docs/hunts/TH-002-office-application-spawning-a-shell-or-script-host.md
+
+event.category:process and event.type:start
+  and process.parent.name:(WINWORD.EXE or winword.exe or EXCEL.EXE or excel.exe or POWERPNT.EXE or powerpnt.exe or OUTLOOK.EXE or outlook.exe or ONENOTE.EXE or onenote.exe or MSPUB.EXE or mspub.exe)
+  and process.name:(cmd.exe or powershell.exe or pwsh.exe or wscript.exe or cscript.exe or mshta.exe or rundll32.exe or regsvr32.exe or certutil.exe or bitsadmin.exe)

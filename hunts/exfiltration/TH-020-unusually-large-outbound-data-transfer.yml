@@ -1,0 +1,43 @@
+id: TH-020
+title: Unusually large outbound data transfer
+tactic: Exfiltration
+techniques: [T1048, T1567]
+severity: medium
+hypothesis: >
+  An attacker stages data and uploads it to an external server or cloud storage, so
+  one host sends far more bytes out than usual.
+data_sources:
+  qradar: [QFlow / network flows, firewall logs with byte counts]
+  elastic: [Network flow, firewall or Zeek conn logs]
+queries:
+  qradar_aql: |
+    SELECT sourceip,
+           destinationip,
+           SUM(sourcebytes) AS bytes_out,
+           COUNT(*) AS flows
+    FROM flows
+    WHERE NOT INCIDR('10.0.0.0/8', destinationip)
+      AND NOT INCIDR('172.16.0.0/12', destinationip)
+      AND NOT INCIDR('192.168.0.0/16', destinationip)
+    GROUP BY sourceip, destinationip
+    HAVING bytes_out > 524288000
+    ORDER BY bytes_out DESC
+    LAST 24 HOURS
+  elastic_kql: |
+    event.category:network and source.bytes > 104857600
+      and not destination.ip:("10.0.0.0/8" or "172.16.0.0/12" or "192.168.0.0/16")
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 24 hours
+      AND source.bytes IS NOT NULL
+      AND NOT CIDR_MATCH(destination.ip, "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")
+    | STATS bytes_out = SUM(source.bytes), flows = COUNT(*) BY source.ip, destination.ip
+    | EVAL mb_out = bytes_out / 1048576
+    | WHERE mb_out > 500
+    | SORT mb_out DESC
+triage:
+  - Compare against the host's own baseline (run the same query for the previous week).
+  - Servers that never upload, or uploads at night to file-sharing or cloud storage domains (mega, transfer.sh, anonfiles, personal cloud drives), deserve a closer look.
+  - Check for archiving tools (7z, rar, makecab) on the host before the transfer.
+false_positives:
+  - Backups, video calls, software builds and cloud sync clients. Exclude the known backup destinations.

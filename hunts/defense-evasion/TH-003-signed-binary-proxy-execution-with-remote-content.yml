@@ -1,0 +1,42 @@
+id: TH-003
+title: Signed binary proxy execution with remote content
+tactic: Defense Evasion
+techniques: [T1218.005, T1218.010, T1218.011]
+severity: high
+hypothesis: >
+  An attacker uses trusted Windows binaries (mshta, regsvr32, rundll32) to fetch and
+  run remote script or DLL content, which gets around application allow-listing.
+data_sources:
+  qradar: [Windows Security 4688, Sysmon event 1]
+  elastic: [Elastic Defend process events, Sysmon event 1]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "Process Name" AS process,
+           "Process CommandLine" AS command_line
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '1' OR "EventID" = '4688')
+      AND ("Process Name" ILIKE '%mshta.exe' OR "Process Name" ILIKE '%regsvr32.exe' OR "Process Name" ILIKE '%rundll32.exe')
+      AND ("Process CommandLine" ILIKE '%http://%'
+           OR "Process CommandLine" ILIKE '%https://%'
+           OR "Process CommandLine" ILIKE '%scrobj.dll%'
+           OR "Process CommandLine" ILIKE '%javascript:%'
+           OR "Process CommandLine" ILIKE '%vbscript:%')
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.category:process and event.type:start
+      and process.name:(mshta.exe or MSHTA.EXE or regsvr32.exe or REGSVR32.EXE or rundll32.exe or RUNDLL32.EXE)
+      and process.command_line:(*http\://* or *https\://* or *scrobj.dll* or *javascript\:* or *vbscript\:*)
+  elastic_eql: |
+    process where event.type == "start" and
+      process.name : ("mshta.exe", "regsvr32.exe", "rundll32.exe") and
+      process.command_line : ("*http://*", "*https://*", "*scrobj.dll*", "*javascript:*", "*vbscript:*")
+triage:
+  - Pull the URL from the command line and check its reputation and whether it is still live (from a sandbox only).
+  - Look for a network connection from the same process to that domain, and for files written to temp folders.
+false_positives:
+  - Rare. Some legacy intranet HTA applications launch mshta with internal URLs. Allow-list them by exact URL.

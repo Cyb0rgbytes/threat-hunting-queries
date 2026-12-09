@@ -1,0 +1,37 @@
+id: TH-008
+title: User added to a privileged group
+tactic: Persistence
+techniques: [T1098]
+severity: high
+hypothesis: >
+  An attacker with admin rights adds an account they control to Domain Admins, local
+  Administrators or another privileged group to keep their access.
+data_sources:
+  qradar: [Windows Security 4728 / 4732 / 4756 on domain controllers and servers]
+  elastic: [Windows integration Security channel]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username AS changed_by,
+           "Group Name" AS group_name,
+           "Member Name" AS member_added,
+           "EventID" AS event_id
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '4728' OR "EventID" = '4732' OR "EventID" = '4756')
+      AND ("Group Name" ILIKE '%admin%'
+           OR "Group Name" ILIKE '%Remote Desktop Users%'
+           OR "Group Name" ILIKE '%Backup Operators%'
+           OR "Group Name" ILIKE '%Account Operators%'
+           OR "Group Name" ILIKE '%DnsAdmins%')
+    ORDER BY starttime DESC
+    LAST 30 DAYS
+  elastic_kql: |
+    event.code:("4728" or "4732" or "4756")
+      and group.name:(*Admins* or *admins* or Administrators or "Remote Desktop Users" or "Backup Operators" or "Account Operators" or DnsAdmins)
+triage:
+  - Confirm with the account owner and check for a change ticket. Unplanned additions to Domain Admins are an incident until proven otherwise.
+  - Check how the changer logged on (4624 logon type and source) just before the change.
+false_positives:
+  - Planned IT changes and onboarding. Correlate with your change management records.

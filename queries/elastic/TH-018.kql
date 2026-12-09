@@ -1,0 +1,6 @@
+// TH-018: Beaconing to rare external destinations
+// ATT&CK: T1071.001, T1573
+// Docs: docs/hunts/TH-018-beaconing-to-rare-external-destinations.md
+
+event.category:network and network.direction:(outbound or egress)
+  and not destination.ip:("10.0.0.0/8" or "172.16.0.0/12" or "192.168.0.0/16" or "127.0.0.0/8")

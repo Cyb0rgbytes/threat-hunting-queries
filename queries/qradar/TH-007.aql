@@ -1,0 +1,17 @@
+-- TH-007: Registry Run key persistence
+-- ATT&CK: T1547.001
+-- Docs: docs/hunts/TH-007-registry-run-key-persistence.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Process Name" AS process,
+       "Registry Key" AS registry_key,
+       "Registry Value Data" AS value_data
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND "EventID" = '13'
+  AND ("Registry Key" ILIKE '%Microsoft%Windows%CurrentVersion%Run%'
+       OR "Registry Key" ILIKE '%Policies%Explorer%Run%')
+ORDER BY starttime DESC
+LAST 7 DAYS

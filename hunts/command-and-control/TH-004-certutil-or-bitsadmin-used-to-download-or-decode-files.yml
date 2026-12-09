@@ -1,0 +1,45 @@
+id: TH-004
+title: Certutil or BITSAdmin used to download or decode files
+tactic: Command and Control
+techniques: [T1105, T1140, T1197]
+severity: medium
+hypothesis: >
+  An attacker uses built-in tools to download second-stage payloads or to decode
+  a Base64-encoded file dropped on disk.
+data_sources:
+  qradar: [Windows Security 4688, Sysmon event 1]
+  elastic: [Elastic Defend process events, Sysmon event 1]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "Process Name" AS process,
+           "Process CommandLine" AS command_line
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '1' OR "EventID" = '4688')
+      AND (("Process Name" ILIKE '%certutil.exe'
+            AND ("Process CommandLine" ILIKE '%urlcache%'
+                 OR "Process CommandLine" ILIKE '%verifyctl%'
+                 OR "Process CommandLine" ILIKE '%-decode%'
+                 OR "Process CommandLine" ILIKE '%/decode%'))
+           OR ("Process Name" ILIKE '%bitsadmin.exe'
+            AND ("Process CommandLine" ILIKE '%/transfer%' OR "Process CommandLine" ILIKE '%/addfile%')))
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.category:process and event.type:start
+      and ((process.name:(certutil.exe or CertUtil.exe or certutil.EXE)
+            and process.command_line:(*urlcache* or *verifyctl* or *-decode* or */decode*))
+        or (process.name:(bitsadmin.exe or BITSADMIN.EXE)
+            and process.command_line:(*/transfer* or */addfile*)))
+  elastic_eql: |
+    process where event.type == "start" and
+      ((process.name : "certutil.exe" and process.command_line : ("*urlcache*", "*verifyctl*", "*-decode*", "*/decode*")) or
+       (process.name : "bitsadmin.exe" and process.command_line : ("*/transfer*", "*/addfile*")))
+triage:
+  - Identify the URL and the output file path, hash the output file and check it.
+  - Check what ran the output file next (process start events where the executable path matches it).
+false_positives:
+  - Admin scripts that use certutil to manage certificates don't use urlcache or decode. Occasional IT use of bitsadmin for software distribution.

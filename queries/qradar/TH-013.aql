@@ -1,0 +1,27 @@
+-- TH-013: Burst of discovery commands
+-- ATT&CK: T1087.002, T1069.002, T1482, T1016, T1033
+-- Docs: docs/hunts/TH-013-burst-of-discovery-commands.md
+
+SELECT LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       UNIQUECOUNT("Process CommandLine") AS distinct_commands,
+       COUNT(*) AS executions
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1' OR "EventID" = '4688')
+  AND ("Process Name" ILIKE '%whoami.exe'
+       OR "Process Name" ILIKE '%nltest.exe'
+       OR "Process Name" ILIKE '%net.exe'
+       OR "Process Name" ILIKE '%net1.exe'
+       OR "Process Name" ILIKE '%ipconfig.exe'
+       OR "Process Name" ILIKE '%systeminfo.exe'
+       OR "Process Name" ILIKE '%quser.exe'
+       OR "Process Name" ILIKE '%arp.exe'
+       OR "Process Name" ILIKE '%route.exe'
+       OR "Process Name" ILIKE '%tasklist.exe'
+       OR "Process Name" ILIKE '%dsquery.exe'
+       OR "Process Name" ILIKE '%adfind.exe')
+GROUP BY logsourceid, username
+HAVING distinct_commands >= 6
+ORDER BY distinct_commands DESC
+LAST 1 HOURS

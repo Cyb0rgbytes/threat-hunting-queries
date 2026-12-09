@@ -1,0 +1,13 @@
+// TH-013: Burst of discovery commands
+// ATT&CK: T1087.002, T1069.002, T1482, T1016, T1033
+// Docs: docs/hunts/TH-013-burst-of-discovery-commands.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 24 hours
+  AND process.command_line IS NOT NULL
+  AND TO_LOWER(process.name) IN ("whoami.exe", "nltest.exe", "net.exe", "net1.exe", "ipconfig.exe", "systeminfo.exe",
+                                 "quser.exe", "arp.exe", "route.exe", "tasklist.exe", "dsquery.exe", "adfind.exe")
+| EVAL window = DATE_TRUNC(10 minutes, @timestamp)
+| STATS distinct_commands = COUNT_DISTINCT(process.command_line), tools = VALUES(process.name) BY host.name, user.name, window
+| WHERE distinct_commands >= 6
+| SORT distinct_commands DESC

@@ -1,0 +1,7 @@
+// TH-013: Burst of discovery commands
+// ATT&CK: T1087.002, T1069.002, T1482, T1016, T1033
+// Docs: docs/hunts/TH-013-burst-of-discovery-commands.md
+
+event.category:process and event.type:start
+  and process.name:(whoami.exe or nltest.exe or net.exe or net1.exe or ipconfig.exe or systeminfo.exe
+                    or quser.exe or arp.exe or route.exe or tasklist.exe or dsquery.exe or AdFind.exe or adfind.exe)

@@ -1,0 +1,14 @@
+-- TH-019: Suspicious DNS (long or high-volume subdomains)
+-- ATT&CK: T1071.004, T1048.003, T1568.002
+-- Docs: docs/hunts/TH-019-suspicious-dns-long-or-high-volume-subdomains.md
+
+SELECT sourceip,
+       "DNS Query" AS query,
+       STRLEN("DNS Query") AS query_length,
+       DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time
+FROM events
+WHERE "DNS Query" IS NOT NULL
+  AND STRLEN("DNS Query") > 70
+ORDER BY query_length DESC
+LIMIT 500
+LAST 24 HOURS

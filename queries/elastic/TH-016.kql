@@ -1,0 +1,7 @@
+// TH-016: Security or system event log cleared
+// ATT&CK: T1070.001
+// Docs: docs/hunts/TH-016-security-or-system-event-log-cleared.md
+
+event.code:("1102" or "104")
+  or (event.category:process and event.type:start
+      and process.command_line:(*wevtutil*cl* or *wevtutil*clear-log* or *Clear-EventLog* or *clear-eventlog*))

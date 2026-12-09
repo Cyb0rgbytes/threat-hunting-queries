@@ -1,0 +1,53 @@
+id: TH-009
+title: Suspicious access to LSASS memory
+tactic: Credential Access
+techniques: [T1003.001]
+severity: high
+hypothesis: >
+  An attacker dumps LSASS memory (Mimikatz, procdump, comsvcs.dll MiniDump, Task Manager)
+  to extract credentials.
+data_sources:
+  qradar: [Sysmon event 10 (process access), process creation for the comsvcs variant]
+  elastic: [Sysmon event 10, Elastic Defend process events]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS log_source,
+           username,
+           "EventID" AS event_id,
+           "Process Name" AS source_process,
+           "Target Process Name" AS target_process,
+           "Granted Access" AS granted_access,
+           "Process CommandLine" AS command_line
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND (("EventID" = '10'
+            AND "Target Process Name" ILIKE '%lsass.exe'
+            AND NOT ("Process Name" ILIKE '%MsMpEng.exe'
+                     OR "Process Name" ILIKE '%csrss.exe'
+                     OR "Process Name" ILIKE '%wininit.exe'
+                     OR "Process Name" ILIKE '%svchost.exe'))
+           OR (("EventID" = '1' OR "EventID" = '4688')
+               AND "Process CommandLine" ILIKE '%comsvcs%'
+               AND "Process CommandLine" ILIKE '%minidump%')
+           OR (("EventID" = '1' OR "EventID" = '4688')
+               AND "Process CommandLine" ILIKE '%procdump%'
+               AND "Process CommandLine" ILIKE '%lsass%'))
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    (event.code:"10" and winlog.event_data.TargetImage:*lsass.exe
+      and not process.name:(MsMpEng.exe or csrss.exe or wininit.exe or svchost.exe))
+    or (event.category:process and event.type:start
+        and process.command_line:(*comsvcs*MiniDump* or *comsvcs*minidump* or *procdump*lsass*))
+  elastic_eql: |
+    process where event.type == "start" and
+      (process.command_line : "*comsvcs*minidump*" or
+       (process.command_line : "*procdump*" and process.command_line : "*lsass*") or
+       process.command_line : ("*sekurlsa*", "*lsadump*"))
+triage:
+  - Access masks 0x1010, 0x1410, 0x1438 and 0x143a are typical of credential dumpers.
+  - Check whether a .dmp file was written soon after, and whether it then left the host.
+  - Treat a confirmed hit as a compromise of every account that logged on to that host. Reset their passwords and look for reuse of those accounts.
+false_positives:
+  - EDR and AV products, and some monitoring agents. Exclude them by exact signed path, not by name.

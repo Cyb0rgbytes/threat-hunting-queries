@@ -1,0 +1,47 @@
+id: TH-018
+title: Beaconing to rare external destinations
+tactic: Command and Control
+techniques: [T1071.001, T1573]
+severity: medium
+hypothesis: >
+  An implant checks in with its C2 server at regular intervals, so an internal host
+  connects to the same rare external destination during most hours of the day.
+data_sources:
+  qradar: [QFlow / network flows, firewall logs]
+  elastic: [Network flow, firewall or Zeek conn logs, Elastic Defend network events]
+queries:
+  qradar_aql: |
+    SELECT sourceip,
+           destinationip,
+           destinationport,
+           COUNT(*) AS flows,
+           AVG(sourcebytes) AS avg_bytes_out,
+           DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen,
+           DATEFORMAT(MAX(starttime), 'yyyy-MM-dd HH:mm:ss') AS last_seen
+    FROM flows
+    WHERE NOT INCIDR('10.0.0.0/8', destinationip)
+      AND NOT INCIDR('172.16.0.0/12', destinationip)
+      AND NOT INCIDR('192.168.0.0/16', destinationip)
+    GROUP BY sourceip, destinationip, destinationport
+    HAVING flows >= 200 AND avg_bytes_out < 2000
+    ORDER BY flows DESC
+    LAST 24 HOURS
+  elastic_kql: |
+    event.category:network and network.direction:(outbound or egress)
+      and not destination.ip:("10.0.0.0/8" or "172.16.0.0/12" or "192.168.0.0/16" or "127.0.0.0/8")
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 24 hours
+      AND destination.ip IS NOT NULL
+      AND NOT CIDR_MATCH(destination.ip, "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")
+    | EVAL slot = DATE_TRUNC(5 minutes, @timestamp)
+    | STATS conns = COUNT(*), bytes = SUM(source.bytes) BY source.ip, destination.ip, destination.port, slot
+    | STATS active_slots = COUNT(*), total_conns = SUM(conns), avg_bytes = AVG(bytes) BY source.ip, destination.ip, destination.port
+    | WHERE active_slots >= 144
+    | SORT active_slots DESC
+triage:
+  - The ES|QL version counts the 5-minute slots with traffic. 144 or more out of 288 means the host talked to that destination for at least half the day.
+  - Check how many internal hosts talk to the destination. A destination contacted by only one host is far more interesting than a CDN used by everyone.
+  - Look up the domain or SNI, its registration age and certificate, then find the process behind the connection on the host.
+false_positives:
+  - Update services, telemetry, NTP and monitoring agents. Build an allow list from destinations seen across most of the fleet.

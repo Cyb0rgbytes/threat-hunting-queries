@@ -1,0 +1,14 @@
+-- TH-005: New Windows service installed
+-- ATT&CK: T1543.003, T1569.002
+-- Docs: docs/hunts/TH-005-new-windows-service-installed.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Service Name" AS service_name,
+       "Service File Name" AS service_path
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '7045' OR "EventID" = '4697')
+ORDER BY starttime DESC
+LAST 7 DAYS

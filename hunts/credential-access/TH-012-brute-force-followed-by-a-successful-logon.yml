@@ -1,0 +1,42 @@
+id: TH-012
+title: Brute force followed by a successful logon
+tactic: Credential Access
+techniques: [T1110.001, T1078]
+severity: high
+hypothesis: >
+  Repeated failed logons for an account, followed by a success from the same source,
+  suggest that a password was guessed.
+data_sources:
+  qradar: [Windows Security 4625 / 4624]
+  elastic: [Windows Security 4625 / 4624]
+queries:
+  qradar_aql: |
+    SELECT username,
+           sourceip,
+           COUNT(*) AS total_events,
+           UNIQUECOUNT("EventID") AS outcome_types,
+           DATEFORMAT(MIN(starttime), 'yyyy-MM-dd HH:mm:ss') AS first_seen,
+           DATEFORMAT(MAX(starttime), 'yyyy-MM-dd HH:mm:ss') AS last_seen
+    FROM events
+    WHERE ("EventID" = '4625' OR "EventID" = '4624')
+      AND sourceip != '127.0.0.1'
+    GROUP BY username, sourceip
+    HAVING outcome_types = 2 AND total_events >= 11
+    ORDER BY total_events DESC
+    LAST 1 HOURS
+  elastic_kql: |
+    event.code:("4625" or "4624") and not source.ip:"127.0.0.1"
+  elastic_eql: |
+    sequence by user.name, source.ip with maxspan=30m
+      [authentication where event.code == "4625"]
+      [authentication where event.code == "4625"]
+      [authentication where event.code == "4625"]
+      [authentication where event.code == "4625"]
+      [authentication where event.code == "4625"]
+      [authentication where event.code == "4624"]
+triage:
+  - The AQL query finds user and source pairs that have both failures and successes and at least 11 events in total. Open them in Log Activity to confirm that the success came after the failures.
+  - The EQL sequence returns the "at least 5 failures then a success within 30 minutes" pattern for each user and source. On Elasticsearch 8.x you can shorten it to `[...] with runs=5`.
+  - Check what the account did after the successful logon (process starts, network shares, RDP).
+false_positives:
+  - Users who forget their password and get it right eventually, usually from their own workstation and well under 10 attempts.

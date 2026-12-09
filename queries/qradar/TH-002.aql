@@ -1,0 +1,31 @@
+-- TH-002: Office application spawning a shell or script host
+-- ATT&CK: T1204.002, T1566.001
+-- Docs: docs/hunts/TH-002-office-application-spawning-a-shell-or-script-host.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Parent Process Name" AS parent_process,
+       "Process Name" AS process,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1' OR "EventID" = '4688')
+  AND ("Parent Process Name" ILIKE '%winword.exe'
+       OR "Parent Process Name" ILIKE '%excel.exe'
+       OR "Parent Process Name" ILIKE '%powerpnt.exe'
+       OR "Parent Process Name" ILIKE '%outlook.exe'
+       OR "Parent Process Name" ILIKE '%onenote.exe'
+       OR "Parent Process Name" ILIKE '%mspub.exe')
+  AND ("Process Name" ILIKE '%cmd.exe'
+       OR "Process Name" ILIKE '%powershell.exe'
+       OR "Process Name" ILIKE '%pwsh.exe'
+       OR "Process Name" ILIKE '%wscript.exe'
+       OR "Process Name" ILIKE '%cscript.exe'
+       OR "Process Name" ILIKE '%mshta.exe'
+       OR "Process Name" ILIKE '%rundll32.exe'
+       OR "Process Name" ILIKE '%regsvr32.exe'
+       OR "Process Name" ILIKE '%certutil.exe'
+       OR "Process Name" ILIKE '%bitsadmin.exe')
+ORDER BY starttime DESC
+LAST 7 DAYS

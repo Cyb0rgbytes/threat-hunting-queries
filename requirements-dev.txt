@@ -1,0 +1,3 @@
+pyyaml>=6
+eql>=1.0
+kql @ git+https://github.com/elastic/detection-rules.git#subdirectory=lib/kql

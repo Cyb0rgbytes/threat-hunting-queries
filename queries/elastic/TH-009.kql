@@ -1,0 +1,8 @@
+// TH-009: Suspicious access to LSASS memory
+// ATT&CK: T1003.001
+// Docs: docs/hunts/TH-009-suspicious-access-to-lsass-memory.md
+
+(event.code:"10" and winlog.event_data.TargetImage:*lsass.exe
+  and not process.name:(MsMpEng.exe or csrss.exe or wininit.exe or svchost.exe))
+or (event.category:process and event.type:start
+    and process.command_line:(*comsvcs*MiniDump* or *comsvcs*minidump* or *procdump*lsass*))

@@ -1,0 +1,12 @@
+// TH-010: Password spraying from a single source
+// ATT&CK: T1110.003
+// Docs: docs/hunts/TH-010-password-spraying-from-a-single-source.md
+
+FROM logs-*
+| WHERE @timestamp > NOW() - 1 hour
+  AND event.outcome == "failure"
+  AND event.code IN ("4625", "4771")
+| STATS failures = COUNT(*), distinct_users = COUNT_DISTINCT(user.name),
+        first_seen = MIN(@timestamp), last_seen = MAX(@timestamp) BY source.ip
+| WHERE distinct_users >= 15
+| SORT distinct_users DESC

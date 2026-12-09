@@ -1,0 +1,42 @@
+id: TH-014
+title: Remote execution with PsExec-style services
+tactic: Lateral Movement
+techniques: [T1021.002, T1569.002]
+severity: high
+hypothesis: >
+  An attacker moves laterally with PsExec, Impacket (psexec, smbexec) or similar tools,
+  which install a temporary service on the target over SMB.
+data_sources:
+  qradar: [Windows System 7045, Windows Security 4697 / 5145]
+  elastic: [Windows System 7045, Windows Security 4697]
+queries:
+  qradar_aql: |
+    SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+           LOGSOURCENAME(logsourceid) AS target_host,
+           username,
+           "Service Name" AS service_name,
+           "Service File Name" AS service_path
+    FROM events
+    WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+      AND ("EventID" = '7045' OR "EventID" = '4697')
+      AND ("Service Name" ILIKE '%PSEXESVC%'
+           OR "Service Name" ILIKE '%RemCom%'
+           OR "Service Name" ILIKE '%PAExec%'
+           OR "Service File Name" ILIKE '%127.0.0.1%ADMIN$%'
+           OR "Service File Name" ILIKE '%cmd.exe /Q /c%'
+           OR "Service File Name" ILIKE '%COMSPEC%')
+    ORDER BY starttime DESC
+    LAST 7 DAYS
+  elastic_kql: |
+    event.code:("7045" or "4697")
+      and (winlog.event_data.ServiceName:(*PSEXESVC* or *RemCom* or *PAExec*)
+           or winlog.event_data.ImagePath:(*ADMIN$* or *COMSPEC* or *comspec*))
+  elastic_eql: |
+    any where event.code in ("7045", "4697") and
+      (winlog.event_data.ServiceName : ("*PSEXESVC*", "*RemCom*", "*PAExec*") or
+       winlog.event_data.ImagePath : ("*ADMIN$*", "*%COMSPEC%*", "*cmd.exe /Q /c*"))
+triage:
+  - Find the source of the movement in the 4624 logon type 3 events on the target just before the service install.
+  - A service command like `cmd.exe /Q /c ... > \\127.0.0.1\ADMIN$\__<timestamp>` is the Impacket smbexec/wmiexec signature.
+false_positives:
+  - Admin teams that use PsExec legitimately. Restrict them to known admin hosts and accounts.

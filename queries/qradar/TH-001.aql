@@ -1,0 +1,19 @@
+-- TH-001: Encoded or obfuscated PowerShell
+-- ATT&CK: T1059.001, T1027
+-- Docs: docs/hunts/TH-001-encoded-or-obfuscated-powershell.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username,
+       "Parent Process Name" AS parent_process,
+       "Process CommandLine" AS command_line
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '1' OR "EventID" = '4688')
+  AND ("Process Name" ILIKE '%powershell%' OR "Process Name" ILIKE '%pwsh%')
+  AND ("Process CommandLine" ILIKE '% -e %'
+       OR "Process CommandLine" ILIKE '% -en%'
+       OR "Process CommandLine" ILIKE '% -ec %'
+       OR "Process CommandLine" ILIKE '%FromBase64String%')
+ORDER BY starttime DESC
+LAST 24 HOURS

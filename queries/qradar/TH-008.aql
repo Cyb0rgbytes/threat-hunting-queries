@@ -1,0 +1,20 @@
+-- TH-008: User added to a privileged group
+-- ATT&CK: T1098
+-- Docs: docs/hunts/TH-008-user-added-to-a-privileged-group.md
+
+SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
+       LOGSOURCENAME(logsourceid) AS log_source,
+       username AS changed_by,
+       "Group Name" AS group_name,
+       "Member Name" AS member_added,
+       "EventID" AS event_id
+FROM events
+WHERE LOGSOURCETYPENAME(devicetype) ILIKE '%Windows%'
+  AND ("EventID" = '4728' OR "EventID" = '4732' OR "EventID" = '4756')
+  AND ("Group Name" ILIKE '%admin%'
+       OR "Group Name" ILIKE '%Remote Desktop Users%'
+       OR "Group Name" ILIKE '%Backup Operators%'
+       OR "Group Name" ILIKE '%Account Operators%'
+       OR "Group Name" ILIKE '%DnsAdmins%')
+ORDER BY starttime DESC
+LAST 30 DAYS

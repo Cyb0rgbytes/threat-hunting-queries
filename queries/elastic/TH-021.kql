@@ -1,0 +1,8 @@
+// TH-021: Shadow copy and backup deletion
+// ATT&CK: T1490
+// Docs: docs/hunts/TH-021-shadow-copy-and-backup-deletion.md
+
+event.category:process and event.type:start
+  and process.command_line:(*vssadmin*delete*shadows* or *vssadmin*resize*shadowstorage* or *shadowcopy*delete*
+                            or *wbadmin*delete*catalog* or *bcdedit*recoveryenabled*No* or *bcdedit*recoveryenabled*no*
+                            or *Win32_ShadowCopy*Delete*)

@@ -1,0 +1,45 @@
+id: TH-011
+title: Kerberoasting (RC4 service ticket requests)
+tactic: Credential Access
+techniques: [T1558.003]
+severity: high
+hypothesis: >
+  An attacker requests service tickets with RC4 encryption for accounts that have SPNs,
+  so they can crack the service account passwords offline.
+data_sources:
+  qradar: [Windows Security 4769 on domain controllers]
+  elastic: [Windows Security 4769 on domain controllers]
+queries:
+  qradar_aql: |
+    SELECT username,
+           sourceip,
+           UNIQUECOUNT("Service Name") AS distinct_services,
+           COUNT(*) AS requests
+    FROM events
+    WHERE "EventID" = '4769'
+      AND "Ticket Encryption Type" = '0x17'
+      AND NOT ("Service Name" ILIKE '%$')
+      AND NOT ("Service Name" ILIKE 'krbtgt')
+    GROUP BY username, sourceip
+    HAVING distinct_services >= 3
+    ORDER BY distinct_services DESC
+    LAST 24 HOURS
+  elastic_kql: |
+    event.code:"4769" and winlog.event_data.TicketEncryptionType:"0x17"
+      and not winlog.event_data.ServiceName:(*$ or krbtgt)
+  elastic_esql: |
+    FROM logs-*
+    | WHERE @timestamp > NOW() - 24 hours
+      AND event.code == "4769"
+      AND winlog.event_data.TicketEncryptionType == "0x17"
+      AND NOT winlog.event_data.ServiceName LIKE "*$"
+      AND winlog.event_data.ServiceName != "krbtgt"
+    | STATS requests = COUNT(*), distinct_services = COUNT_DISTINCT(winlog.event_data.ServiceName) BY user.name, source.ip
+    | WHERE distinct_services >= 3
+    | SORT distinct_services DESC
+triage:
+  - One account asking for RC4 tickets for several SPNs in a short window is the classic pattern.
+  - List the targeted service accounts and check their password age. Rotate them if a hit is confirmed.
+  - Long term, enforce AES for service accounts so that RC4 requests stand out even more.
+false_positives:
+  - Legacy applications that only support RC4. These usually request the same single service repeatedly.
