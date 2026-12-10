@@ -2,6 +2,15 @@
   <img src="./assets/banner.svg" width="100%" alt="Threat Hunting Queries: 21 hunts mapped to MITRE ATT&CK, with IBM QRadar AQL and Elastic KQL, EQL and ES|QL queries.">
 </p>
 
+<p align="center">
+  <a href="https://github.com/Cyb0rgbytes/threat-hunting-queries/actions/workflows/validate.yml"><img src="https://github.com/Cyb0rgbytes/threat-hunting-queries/actions/workflows/validate.yml/badge.svg" alt="validate"></a>
+  <img src="https://img.shields.io/badge/hunts-21-7c3aed" alt="21 hunts">
+  <img src="https://img.shields.io/badge/MITRE%20ATT%26CK-37%20techniques-c0392b" alt="37 ATT&CK techniques">
+  <img src="https://img.shields.io/badge/QRadar-AQL-1f70c1" alt="QRadar AQL">
+  <img src="https://img.shields.io/badge/Elastic-KQL%20%7C%20EQL%20%7C%20ES%7CQL-00bfb3" alt="Elastic KQL, EQL, ES|QL">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
 A library of hypothesis-driven threat hunts for **IBM QRadar** and **Elastic Security**, mapped to **MITRE ATT&CK**.
 
 Every hunt has:
@@ -12,6 +21,8 @@ Every hunt has:
 - triage steps and known false positives
 
 The hunts are written as YAML (`hunts/`). The docs and copy-paste query files are generated from it, and every Elastic query is syntax-checked with Elastic's own parsers.
+
+> ⭐ If these hunts save you time, **star the repo** so you hear about new ones. Missing a technique you need? [Request a hunt](https://github.com/Cyb0rgbytes/threat-hunting-queries/issues/new?template=hunt-request.yml). I write about threat hunting on [Medium](https://cyb0rgbytes.medium.com).
 
 ## Hunt index
 

@@ -1,0 +1,26 @@
+name: Query problem
+description: A query doesn't parse, returns nothing, or is too noisy.
+title: "[TH-xxx] "
+labels: ["bug"]
+body:
+  - type: input
+    id: hunt
+    attributes:
+      label: Hunt ID
+      placeholder: TH-009
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Query language
+      options: [AQL, KQL, EQL, ES|QL]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: The error, or what was missed or too noisy. Remove anything sensitive from your environment first.
+    validations:
+      required: true
