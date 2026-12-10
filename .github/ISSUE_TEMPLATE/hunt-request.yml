@@ -1,0 +1,31 @@
+name: Hunt request
+description: Ask for a hunt for an ATT&CK technique or attacker behaviour that isn't covered yet.
+title: "[Hunt request] "
+labels: ["hunt-request"]
+body:
+  - type: input
+    id: technique
+    attributes:
+      label: ATT&CK technique
+      description: The technique ID and name, if you know it.
+      placeholder: T1003.001 OS Credential Dumping, LSASS Memory
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What should the hunt find?
+      description: Describe the attacker behaviour in a sentence or two.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - IBM QRadar (AQL)
+        - Elastic (KQL / EQL / ES|QL)
+  - type: textarea
+    id: telemetry
+    attributes:
+      label: Telemetry you have
+      description: Log sources available, such as Sysmon, Windows Security, EDR, firewall or DNS.
