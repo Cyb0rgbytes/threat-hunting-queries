@@ -27,7 +27,7 @@ The hunts are written as YAML (`hunts/`). The docs and copy-paste query files ar
 ## Hunt index
 
 <!-- HUNT-INDEX:START -->
-**21 hunts** · **37 ATT&CK techniques** · **9 tactics** · 62 queries
+**21 hunts** · **37 ATT&CK techniques** · **10 tactics** · 62 queries
 
 | ID | Hunt | Tactic | ATT&CK | Severity | QRadar | Elastic |
 | --- | --- | --- | --- | --- | :---: | --- |
@@ -37,9 +37,9 @@ The hunts are written as YAML (`hunts/`). The docs and copy-paste query files ar
 | TH-006 | [Scheduled task created](docs/hunts/TH-006-scheduled-task-created.md) | Persistence | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | 🟡 medium | AQL | KQL · EQL |
 | TH-007 | [Registry Run key persistence](docs/hunts/TH-007-registry-run-key-persistence.md) | Persistence | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | 🟡 medium | AQL | KQL · EQL |
 | TH-008 | [User added to a privileged group](docs/hunts/TH-008-user-added-to-a-privileged-group.md) | Persistence | [T1098](https://attack.mitre.org/techniques/T1098/) | 🟠 high | AQL | KQL |
-| TH-003 | [Signed binary proxy execution with remote content](docs/hunts/TH-003-signed-binary-proxy-execution-with-remote-content.md) | Defense Evasion | [T1218.005](https://attack.mitre.org/techniques/T1218/005/), [T1218.010](https://attack.mitre.org/techniques/T1218/010/), [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | 🟠 high | AQL | KQL · EQL |
-| TH-016 | [Security or system event log cleared](docs/hunts/TH-016-security-or-system-event-log-cleared.md) | Defense Evasion | [T1070.001](https://attack.mitre.org/techniques/T1070/001/) | 🟠 high | AQL | KQL · EQL |
-| TH-017 | [Microsoft Defender tampering](docs/hunts/TH-017-microsoft-defender-tampering.md) | Defense Evasion | [T1562.001](https://attack.mitre.org/techniques/T1562/001/) | 🟠 high | AQL | KQL · EQL |
+| TH-003 | [Signed binary proxy execution with remote content](docs/hunts/TH-003-signed-binary-proxy-execution-with-remote-content.md) | Stealth | [T1218.005](https://attack.mitre.org/techniques/T1218/005/), [T1218.010](https://attack.mitre.org/techniques/T1218/010/), [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | 🟠 high | AQL | KQL · EQL |
+| TH-016 | [Security or system event log cleared](docs/hunts/TH-016-security-or-system-event-log-cleared.md) | Defense Impairment | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | 🟠 high | AQL | KQL · EQL |
+| TH-017 | [Microsoft Defender tampering](docs/hunts/TH-017-microsoft-defender-tampering.md) | Defense Impairment | [T1685](https://attack.mitre.org/techniques/T1685/) | 🟠 high | AQL | KQL · EQL |
 | TH-009 | [Suspicious access to LSASS memory](docs/hunts/TH-009-suspicious-access-to-lsass-memory.md) | Credential Access | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | 🟠 high | AQL | KQL · EQL |
 | TH-010 | [Password spraying from a single source](docs/hunts/TH-010-password-spraying-from-a-single-source.md) | Credential Access | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | 🟠 high | AQL | KQL · ES\|QL |
 | TH-011 | [Kerberoasting (RC4 service ticket requests)](docs/hunts/TH-011-kerberoasting-rc4-service-ticket-requests.md) | Credential Access | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | 🟠 high | AQL | KQL · ES\|QL |

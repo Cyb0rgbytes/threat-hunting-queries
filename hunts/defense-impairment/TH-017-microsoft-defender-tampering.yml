@@ -1,7 +1,7 @@
 id: TH-017
 title: Microsoft Defender tampering
-tactic: Defense Evasion
-techniques: [T1562.001]
+tactic: Defense Impairment
+techniques: [T1685]
 severity: high
 hypothesis: >
   An attacker disables real-time protection or adds exclusions so that their tools

@@ -20,18 +20,19 @@ ATTACK = {
     "T1027": "Obfuscated Files or Information", "T1033": "System Owner/User Discovery",
     "T1048": "Exfiltration Over Alternative Protocol", "T1048.003": "Exfiltration Over Unencrypted Non-C2 Protocol",
     "T1053.005": "Scheduled Task", "T1059.001": "PowerShell", "T1069.002": "Domain Groups",
-    "T1070.001": "Clear Windows Event Logs", "T1071.001": "Web Protocols", "T1071.004": "DNS",
+    "T1071.001": "Web Protocols", "T1071.004": "DNS",
     "T1078": "Valid Accounts", "T1087.002": "Domain Account", "T1098": "Account Manipulation",
     "T1105": "Ingress Tool Transfer", "T1110.001": "Password Guessing", "T1110.003": "Password Spraying",
     "T1140": "Deobfuscate/Decode Files or Information", "T1197": "BITS Jobs",
     "T1204.002": "Malicious File", "T1218.005": "Mshta", "T1218.010": "Regsvr32", "T1218.011": "Rundll32",
     "T1482": "Domain Trust Discovery", "T1490": "Inhibit System Recovery",
     "T1543.003": "Windows Service", "T1547.001": "Registry Run Keys / Startup Folder",
-    "T1558.003": "Kerberoasting", "T1562.001": "Disable or Modify Tools", "T1566.001": "Spearphishing Attachment",
+    "T1558.003": "Kerberoasting", "T1566.001": "Spearphishing Attachment",
     "T1567": "Exfiltration Over Web Service", "T1568.002": "Domain Generation Algorithms",
     "T1569.002": "Service Execution", "T1573": "Encrypted Channel",
+    "T1685": "Disable or Modify Tools", "T1685.005": "Clear Windows Event Logs",
 }
-TACTIC_ORDER = ["Initial Access", "Execution", "Persistence", "Privilege Escalation", "Defense Evasion",
+TACTIC_ORDER = ["Initial Access", "Execution", "Persistence", "Privilege Escalation", "Stealth", "Defense Impairment",
                 "Credential Access", "Discovery", "Lateral Movement", "Collection", "Command and Control",
                 "Exfiltration", "Impact"]
 SEV_BADGE = {"low": "🟢 low", "medium": "🟡 medium", "high": "🟠 high", "critical": "🔴 critical"}

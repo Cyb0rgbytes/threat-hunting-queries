@@ -1,6 +1,6 @@
 id: TH-003
 title: Signed binary proxy execution with remote content
-tactic: Defense Evasion
+tactic: Stealth
 techniques: [T1218.005, T1218.010, T1218.011]
 severity: high
 hypothesis: >

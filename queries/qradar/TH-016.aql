@@ -1,5 +1,5 @@
 -- TH-016: Security or system event log cleared
--- ATT&CK: T1070.001
+-- ATT&CK: T1685.005
 -- Docs: docs/hunts/TH-016-security-or-system-event-log-cleared.md
 
 SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
