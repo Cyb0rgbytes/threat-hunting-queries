@@ -1,7 +1,7 @@
 id: TH-016
 title: Security or system event log cleared
-tactic: Defense Evasion
-techniques: [T1070.001]
+tactic: Defense Impairment
+techniques: [T1685.005]
 severity: high
 hypothesis: >
   An attacker clears Windows event logs to hide their activity, usually towards the end

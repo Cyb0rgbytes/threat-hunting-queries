@@ -18,7 +18,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TACTICS = {"Reconnaissance", "Resource Development", "Initial Access", "Execution", "Persistence",
-           "Privilege Escalation", "Defense Evasion", "Credential Access", "Discovery", "Lateral Movement",
+           "Privilege Escalation", "Stealth", "Defense Impairment", "Credential Access", "Discovery", "Lateral Movement",
            "Collection", "Command and Control", "Exfiltration", "Impact"}
 SEVERITIES = {"low", "medium", "high", "critical"}
 REQUIRED = ["id", "title", "tactic", "techniques", "severity", "hypothesis", "data_sources", "queries",

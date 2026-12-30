@@ -1,5 +1,5 @@
 -- TH-017: Microsoft Defender tampering
--- ATT&CK: T1562.001
+-- ATT&CK: T1685
 -- Docs: docs/hunts/TH-017-microsoft-defender-tampering.md
 
 SELECT DATEFORMAT(starttime, 'yyyy-MM-dd HH:mm:ss') AS event_time,
